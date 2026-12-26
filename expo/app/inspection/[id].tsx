@@ -1,6 +1,7 @@
 import { Stack, useLocalSearchParams } from "expo-router";
 import {
   ArrowRight,
+  BookOpen,
   Brain,
   Check,
   ChevronDown,
@@ -10,6 +11,7 @@ import {
   Flag,
   Info,
   Lightbulb,
+  Mic,
   RotateCcw,
   type LucideIcon,
 } from "lucide-react-native";
@@ -198,6 +200,8 @@ export default function InspectionScreen() {
   }
 
   const Icon = section.icon;
+  // The In-Cab lesson uses self-contained cards; other sections are unchanged.
+  const isInCab = section.id === "in-cab";
 
   // Section-completion helper: returns index of a just-completed subsection, or -1.
   // (Early-return guard already ensures section/subs are defined here.)
@@ -253,89 +257,127 @@ export default function InspectionScreen() {
         </View>
 
         {/* ── Interactive Learn → Remember → Perform tabs ── */}
-        <View style={styles.frameworkRow}>
-          <Pressable
-            onPress={() => setActiveTab("learn")}
-            style={({ pressed }) => [
-              styles.frameworkTab,
-              activeTab === "learn" && styles.frameworkTabActive,
-              pressed && styles.frameworkTabPressed,
-            ]}
-          >
-            <Text
-              style={[
-                styles.frameworkNum,
-                activeTab === "learn" && styles.frameworkNumActive,
-              ]}
-            >
-              1
-            </Text>
-            <Text
-              style={[
-                styles.frameworkLabel,
-                activeTab === "learn" && styles.frameworkLabelActive,
-              ]}
-            >
-              📖 Learn
-            </Text>
-          </Pressable>
-          <View style={styles.frameworkArrow}>
-            <View style={styles.frameworkLine} />
+        {isInCab ? (
+          <View style={styles.segmentRow} accessibilityRole="tablist">
+            {([
+              { key: "learn", label: "Learn", TabIcon: BookOpen },
+              { key: "remember", label: "Remember", TabIcon: Brain },
+              { key: "perform", label: "Perform", TabIcon: Mic },
+            ] as const).map(({ key, label, TabIcon }) => {
+              const selected = activeTab === key;
+              const color = selected
+                ? theme.colors.background
+                : theme.colors.textMuted;
+              return (
+                <Pressable
+                  key={key}
+                  onPress={() => setActiveTab(key)}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected }}
+                  style={({ pressed }) => [
+                    styles.segment,
+                    selected && styles.segmentActive,
+                    pressed && styles.frameworkTabPressed,
+                  ]}
+                  testID={`tab-${key}`}
+                >
+                  <TabIcon color={color} size={16} strokeWidth={2.4} />
+                  <Text
+                    style={[styles.segmentLabel, { color }]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                  >
+                    {label}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
-          <Pressable
-            onPress={() => setActiveTab("remember")}
-            style={({ pressed }) => [
-              styles.frameworkTab,
-              activeTab === "remember" && styles.frameworkTabActive,
-              pressed && styles.frameworkTabPressed,
-            ]}
-          >
-            <Text
-              style={[
-                styles.frameworkNum,
-                activeTab === "remember" && styles.frameworkNumActive,
+        ) : (
+          <View style={styles.frameworkRow}>
+            <Pressable
+              onPress={() => setActiveTab("learn")}
+              style={({ pressed }) => [
+                styles.frameworkTab,
+                activeTab === "learn" && styles.frameworkTabActive,
+                pressed && styles.frameworkTabPressed,
               ]}
             >
-              2
-            </Text>
-            <Text
-              style={[
-                styles.frameworkLabel,
-                activeTab === "remember" && styles.frameworkLabelActive,
+              <Text
+                style={[
+                  styles.frameworkNum,
+                  activeTab === "learn" && styles.frameworkNumActive,
+                ]}
+              >
+                1
+              </Text>
+              <Text
+                style={[
+                  styles.frameworkLabel,
+                  activeTab === "learn" && styles.frameworkLabelActive,
+                ]}
+              >
+                📖 Learn
+              </Text>
+            </Pressable>
+            <View style={styles.frameworkArrow}>
+              <View style={styles.frameworkLine} />
+            </View>
+            <Pressable
+              onPress={() => setActiveTab("remember")}
+              style={({ pressed }) => [
+                styles.frameworkTab,
+                activeTab === "remember" && styles.frameworkTabActive,
+                pressed && styles.frameworkTabPressed,
               ]}
             >
-              🧠 Remember
-            </Text>
-          </Pressable>
-          <View style={styles.frameworkArrow}>
-            <View style={styles.frameworkLine} />
+              <Text
+                style={[
+                  styles.frameworkNum,
+                  activeTab === "remember" && styles.frameworkNumActive,
+                ]}
+              >
+                2
+              </Text>
+              <Text
+                style={[
+                  styles.frameworkLabel,
+                  activeTab === "remember" && styles.frameworkLabelActive,
+                ]}
+              >
+                🧠 Remember
+              </Text>
+            </Pressable>
+            <View style={styles.frameworkArrow}>
+              <View style={styles.frameworkLine} />
+            </View>
+            <Pressable
+              onPress={() => setActiveTab("perform")}
+              style={({ pressed }) => [
+                styles.frameworkTab,
+                activeTab === "perform" && styles.frameworkTabActive,
+                pressed && styles.frameworkTabPressed,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.frameworkNum,
+                  activeTab === "perform" && styles.frameworkNumActive,
+                ]}
+              >
+                3
+              </Text>
+              <Text
+                style={[
+                  styles.frameworkLabel,
+                  activeTab === "perform" && styles.frameworkLabelActive,
+                ]}
+              >
+                🎤 Perform
+              </Text>
+            </Pressable>
           </View>
-          <Pressable
-            onPress={() => setActiveTab("perform")}
-            style={({ pressed }) => [
-              styles.frameworkTab,
-              activeTab === "perform" && styles.frameworkTabActive,
-              pressed && styles.frameworkTabPressed,
-            ]}
-          >
-            <Text
-              style={[
-                styles.frameworkNum,
-                activeTab === "perform" && styles.frameworkNumActive,
-              ]}
-            >
-              3
-            </Text>
-            <Text
-              style={[
-                styles.frameworkLabel,
-                activeTab === "perform" && styles.frameworkLabelActive,
-              ]}
-            >
-              🎤 Perform
-            </Text>
-          </Pressable>
-        </View>
+        )}
 
         {/* ── Learn tab banner ── */}
         {activeTab === "learn" && (
@@ -384,7 +426,7 @@ export default function InspectionScreen() {
         )}
 
         {/* ── Memory Tool Quick Reference (Learn & Remember only) ── */}
-        {!isPerform && (
+        {!isPerform && !isInCab && (
           <Pressable
             onPress={rotatePhrase}
             style={({ pressed }) => [
@@ -416,11 +458,13 @@ export default function InspectionScreen() {
           </Pressable>
         )}
 
-        {/* ── Trucker Wisdom ── */}
-        <View style={styles.wisdomCard}>
-          <Info color={theme.colors.amber} size={14} strokeWidth={2.2} />
-          <Text style={styles.wisdomText}>"{truckerWisdom}"</Text>
-        </View>
+        {/* ── Trucker Wisdom (below the lesson on In-Cab) ── */}
+        {!isInCab && (
+          <View style={styles.wisdomCard}>
+            <Info color={theme.colors.amber} size={14} strokeWidth={2.2} />
+            <Text style={styles.wisdomText}>"{truckerWisdom}"</Text>
+          </View>
+        )}
 
         {/* ── Subsections (chunked learning) ── */}
         {subs ? (
@@ -435,11 +479,21 @@ export default function InspectionScreen() {
               const subTotal = sub.items.length;
               const subComplete = subChecked === subTotal;
               const isSectionWhyExpanded = !!expandedSectionWhy[si];
+              // Core language cards below already explain PMS, BCD and CCF, so
+              // In-Cab skips the duplicate acronym list and keeps the coach tip.
+              const isCoreLanguage =
+                isInCab && sub.id === "core_inspection_language";
 
               return (
                 <View key={sub.id} style={styles.subSectionWrapper}>
+                  <View style={isInCab ? styles.lessonCard : undefined}>
                   {/* ── Section header ── */}
-                  <View style={styles.subSectionHeader}>
+                  <View
+                    style={[
+                      styles.subSectionHeader,
+                      isInCab && styles.lessonHeader,
+                    ]}
+                  >
                     <View style={styles.subSectionBadge}>
                       <Text style={styles.subSectionBadgeText}>
                         Section {si + 1}
@@ -464,7 +518,12 @@ export default function InspectionScreen() {
 
                   {/* ── Section Coach Intro ── */}
                   {sub.sectionCoachIntro && (
-                    <View style={styles.sectionCoachIntroCard}>
+                    <View
+                      style={[
+                        styles.sectionCoachIntroCard,
+                        isInCab && styles.lessonBlock,
+                      ]}
+                    >
                       <Text style={styles.sectionCoachIntroLabel}>
                         Coach William Says:
                       </Text>
@@ -475,8 +534,13 @@ export default function InspectionScreen() {
                   )}
 
                   {/* ── Memory Tool (COPS-style acronym) ── */}
-                  {sub.memoryToolAcronym && (
-                    <View style={styles.memoryToolCard}>
+                  {sub.memoryToolAcronym && !isCoreLanguage && (
+                    <View
+                      style={[
+                        styles.memoryToolCard,
+                        isInCab && styles.lessonBlock,
+                      ]}
+                    >
                       <View style={styles.memoryToolHeader}>
                         <Brain
                           color={theme.colors.blue}
@@ -521,6 +585,48 @@ export default function InspectionScreen() {
                     </View>
                   )}
 
+                  {/* ── Core language: coach tip and rotating phrases ── */}
+                  {isCoreLanguage && sub.memoryToolCoachTip && (
+                    <View
+                      style={[
+                        styles.sectionCoachIntroCard,
+                        styles.lessonBlock,
+                      ]}
+                    >
+                      <Text style={styles.sectionCoachIntroLabel}>
+                        Coach William Says:
+                      </Text>
+                      <Text style={styles.sectionCoachIntroText}>
+                        "{sub.memoryToolCoachTip}"
+                      </Text>
+                    </View>
+                  )}
+                  {isCoreLanguage && !isPerform && (
+                    <Pressable
+                      onPress={rotatePhrase}
+                      accessibilityRole="button"
+                      style={({ pressed }) => [
+                        styles.phraseRow,
+                        pressed && styles.itemPressed,
+                      ]}
+                      testID="rotate-phrase"
+                    >
+                      <Lightbulb
+                        color={theme.colors.blue}
+                        size={18}
+                        strokeWidth={2.2}
+                      />
+                      <View style={styles.itemText}>
+                        <Text style={styles.phraseText}>
+                          "{standardPhrases[phraseIndex]}"
+                        </Text>
+                        <Text style={styles.phraseHint}>
+                          Tap to rotate phrase
+                        </Text>
+                      </View>
+                    </Pressable>
+                  )}
+
                   {/* ── Section Why It Matters ── */}
                   <Pressable
                     onPress={() =>
@@ -529,8 +635,11 @@ export default function InspectionScreen() {
                         [si]: !prev[si],
                       }))
                     }
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: isSectionWhyExpanded }}
                     style={({ pressed }) => [
                       styles.whyButton,
+                      isInCab && styles.lessonWhyButton,
                       pressed && styles.whyButtonPressed,
                     ]}
                   >
@@ -551,13 +660,16 @@ export default function InspectionScreen() {
                   </Pressable>
 
                   {isSectionWhyExpanded && (
-                    <View style={styles.whyCard}>
+                    <View
+                      style={[styles.whyCard, isInCab && styles.lessonWhyBody]}
+                    >
                       <View style={styles.whyCardDot} />
                       <Text style={styles.whyCardText}>
                         {sub.whyItMatters}
                       </Text>
                     </View>
                   )}
+                  </View>
 
                   {/* ── Section items ── */}
                   {sub.items.map((item, li) => {
@@ -574,6 +686,7 @@ export default function InspectionScreen() {
                         isPerform={isPerform}
                         onToggle={toggle}
                         onToggleWhy={toggleWhy}
+                        inCard={isInCab}
                       />
                     );
                   })}
@@ -640,6 +753,13 @@ export default function InspectionScreen() {
                 />
               );
             })}
+          </View>
+        )}
+
+        {isInCab && (
+          <View style={styles.wisdomCard}>
+            <Info color={theme.colors.amber} size={14} strokeWidth={2.2} />
+            <Text style={styles.wisdomText}>"{truckerWisdom}"</Text>
           </View>
         )}
 
@@ -863,6 +983,7 @@ type InspectionItemRowProps = {
   onToggleWhy: (index: number) => void;
   /** Optional group header label to render above this row (flat lists). */
   groupHeader?: string;
+  inCard?: boolean;
 };
 
 const InspectionItemRow = React.memo(function InspectionItemRow({
@@ -874,9 +995,16 @@ const InspectionItemRow = React.memo(function InspectionItemRow({
   onToggle,
   onToggleWhy,
   groupHeader,
+  inCard,
 }: InspectionItemRowProps) {
   return (
-    <View style={styles.itemWrapper}>
+    <View
+      style={[
+        styles.itemWrapper,
+        inCard && styles.lessonCard,
+        inCard && isPerform && isChecked && styles.itemChecked,
+      ]}
+    >
       {groupHeader ? (
         <View style={styles.flatListGroupHeader}>
           <Text style={styles.flatListGroupTitle}>{groupHeader}</Text>
@@ -888,6 +1016,7 @@ const InspectionItemRow = React.memo(function InspectionItemRow({
           style={({ pressed }) => [
             styles.item,
             isChecked && styles.itemChecked,
+            inCard && styles.itemInCard,
             pressed && styles.itemPressed,
           ]}
           testID={`item-${index}`}
@@ -913,7 +1042,7 @@ const InspectionItemRow = React.memo(function InspectionItemRow({
           </View>
         </Pressable>
       ) : (
-        <View style={styles.itemReadOnly}>
+        <View style={[styles.itemReadOnly, inCard && styles.itemInCard]}>
           <View style={styles.itemText}>
             <Text style={styles.itemTitleR}>{item.title}</Text>
             <Text style={styles.itemDesc}>{item.description}</Text>
@@ -924,8 +1053,11 @@ const InspectionItemRow = React.memo(function InspectionItemRow({
       {/* ── Item Why It Matters ── */}
       <Pressable
         onPress={() => onToggleWhy(index)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: isWhyExpanded }}
         style={({ pressed }) => [
           styles.whyButton,
+          inCard && styles.lessonWhyButton,
           pressed && styles.whyButtonPressed,
         ]}
       >
@@ -946,7 +1078,7 @@ const InspectionItemRow = React.memo(function InspectionItemRow({
       </Pressable>
 
       {isWhyExpanded && (
-        <View style={styles.whyCard}>
+        <View style={[styles.whyCard, inCard && styles.lessonWhyBody]}>
           <View style={styles.whyCardDot} />
           <Text style={styles.whyCardText}>{item.whyItMatters}</Text>
         </View>
@@ -2529,5 +2661,92 @@ const styles = StyleSheet.create({
     color: theme.colors.background,
     fontSize: 15,
     fontWeight: "900" as const,
+  },
+  // ── In-Cab self-contained lesson cards ──
+  segmentRow: {
+    flexDirection: "row",
+    gap: 4,
+    padding: 4,
+    marginBottom: theme.spacing.sm,
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
+  segment: {
+    flex: 1,
+    minHeight: 46,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingHorizontal: 4,
+    borderRadius: theme.radius.sm,
+  },
+  segmentActive: {
+    backgroundColor: theme.colors.amber,
+  },
+  segmentLabel: {
+    flexShrink: 1,
+    fontSize: 14,
+    fontWeight: "800",
+  },
+  lessonCard: {
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    padding: 14,
+    marginBottom: theme.spacing.sm,
+  },
+  lessonHeader: {
+    backgroundColor: "transparent",
+    borderWidth: 0,
+    padding: 0,
+    marginBottom: theme.spacing.sm,
+  },
+  lessonBlock: {
+    borderRadius: theme.radius.sm,
+    padding: 12,
+  },
+  itemInCard: {
+    backgroundColor: "transparent",
+    borderWidth: 0,
+    borderRadius: 0,
+    padding: 0,
+  },
+  lessonWhyButton: {
+    justifyContent: "space-between",
+    minHeight: 44,
+    marginTop: theme.spacing.sm,
+    marginBottom: -10,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.border,
+  },
+  lessonWhyBody: {
+    marginTop: theme.spacing.sm,
+  },
+  phraseRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.sm,
+    minHeight: 52,
+    backgroundColor: theme.colors.blueSoft,
+    borderRadius: theme.radius.sm,
+    borderWidth: 1,
+    borderColor: theme.colors.blue,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: theme.spacing.sm,
+  },
+  phraseText: {
+    color: theme.colors.text,
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  phraseHint: {
+    color: theme.colors.textMuted,
+    fontSize: 12,
+    marginTop: 2,
   },
 });

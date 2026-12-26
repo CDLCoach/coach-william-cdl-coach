@@ -1,5 +1,6 @@
 import { useRouter } from "expo-router";
 import {
+  ArrowDown,
   ArrowRight,
   ChevronRight,
   ClipboardCheck,
@@ -9,7 +10,6 @@ import {
   type LucideIcon,
   ShieldCheck,
   Sparkles,
-  Star,
   Truck,
 } from "lucide-react-native";
 import React, { useCallback, useMemo, useState } from "react";
@@ -177,61 +177,40 @@ function MenuCard({ entry, isPro }: { entry: MenuEntry; isPro: boolean }) {
   return (
     <Pressable
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${entry.title}, ${
+        locked ? "locked, PRO" : entry.isPro ? "PRO" : "free"
+      }`}
+      accessibilityHint={entry.subtitle}
       style={({ pressed }) => [
-        styles.card,
-        locked && styles.cardLocked,
+        styles.tile,
+        locked && styles.tileLocked,
         pressed && styles.cardPressed,
       ]}
       testID={`menu-${entry.id}`}
     >
-      <View
-        style={[styles.iconWrap, { backgroundColor: entry.accent + "22" }]}
-      >
-        <Icon color={entry.accent} size={26} strokeWidth={2.2} />
-      </View>
-      <View style={styles.cardText}>
-        <Text style={styles.cardTitle}>
-          {entry.title}
-          {locked ? " 🔒" : ""}
-        </Text>
-        <Text style={styles.cardSubtitle}>{entry.subtitle}</Text>
-      </View>
-      {locked ? (
-        <View style={styles.lockBadge}>
-          <Lock color={theme.colors.blue} size={16} strokeWidth={2.5} />
+      <View style={styles.tileTop}>
+        <View
+          style={[styles.iconWrap, { backgroundColor: entry.accent + "22" }]}
+        >
+          <Icon color={entry.accent} size={22} strokeWidth={2.2} />
         </View>
-      ) : (
-        <ChevronRight color={theme.colors.textFaint} size={22} />
-      )}
+        <View style={[styles.tag, entry.isPro ? styles.tagPro : styles.tagFree]}>
+          {locked && (
+            <Lock color={theme.colors.blue} size={12} strokeWidth={2.6} />
+          )}
+          <Text
+            style={[
+              styles.tagText,
+              { color: entry.isPro ? theme.colors.blue : theme.colors.green },
+            ]}
+          >
+            {entry.isPro ? "PRO" : "FREE"}
+          </Text>
+        </View>
+      </View>
+      <Text style={styles.tileTitle}>{entry.title}</Text>
     </Pressable>
-  );
-}
-
-// ── Section Header Component ──────────────────────────────────────────────────
-
-function SectionHeader({
-  icon: Icon,
-  iconColor,
-  iconBg,
-  title,
-  subtitle,
-}: {
-  icon: LucideIcon;
-  iconColor: string;
-  iconBg: string;
-  title: string;
-  subtitle: string;
-}) {
-  return (
-    <View style={styles.sectionHeader}>
-      <View style={[styles.sectionIcon, { backgroundColor: iconBg }]}>
-        <Icon color={iconColor} size={22} strokeWidth={2.4} />
-      </View>
-      <View style={styles.sectionHeaderText}>
-        <Text style={styles.sectionTitle}>{title}</Text>
-        <Text style={styles.sectionSubtitle}>{subtitle}</Text>
-      </View>
-    </View>
   );
 }
 
@@ -268,17 +247,19 @@ export default function HomeScreen() {
       >
         {/* ── Welcome Banner ── */}
         <View style={styles.welcomeBanner}>
-          <View style={styles.welcomeIconRow}>
+          <View style={styles.welcomeRow}>
             <View style={styles.welcomeIconWrap}>
-              <Truck color={theme.colors.amber} size={28} strokeWidth={2.2} />
+              <Truck color={theme.colors.amber} size={22} strokeWidth={2.2} />
+            </View>
+            <View style={styles.welcomeTextWrap}>
+              <Text style={styles.welcomeBannerTitle}>
+                Your Journey Begins Here
+              </Text>
+              <Text style={styles.welcomeBannerSlogan}>
+                Train Smart. Stay Confident. Pass Your CDL.
+              </Text>
             </View>
           </View>
-          <Text style={styles.welcomeBannerTitle}>
-            🚛 Your Journey Begins Here
-          </Text>
-          <Text style={styles.welcomeBannerSlogan}>
-            Train Smart. Stay Confident. Pass Your CDL.
-          </Text>
           <Text style={styles.welcomeBannerSystem}>
             Built on Coach William&apos;s Focused Learning System™
           </Text>
@@ -295,7 +276,7 @@ export default function HomeScreen() {
               <Text style={styles.welcomeBeginText}>Let&apos;s Get Started</Text>
               <ArrowRight
                 color={theme.colors.background}
-                size={20}
+                size={18}
                 strokeWidth={2.5}
               />
             </Pressable>
@@ -307,7 +288,7 @@ export default function HomeScreen() {
           <View style={styles.badge}>
             <ShieldCheck
               color={theme.colors.amber}
-              size={18}
+              size={14}
               strokeWidth={2.4}
             />
             <Text style={styles.badgeText}>CDL PREP</Text>
@@ -316,61 +297,33 @@ export default function HomeScreen() {
           <Text style={styles.subtitle}>{appSubtitle}</Text>
         </View>
 
-        {/* ═══════════════════════════════════════════════════════════════════ */}
-        {/* ── SECTION 1: START HERE (FREE) ── */}
-        {/* ═══════════════════════════════════════════════════════════════════ */}
-        <View style={styles.freeSection}>
-          <SectionHeader
-            icon={Truck}
-            iconColor={theme.colors.amber}
-            iconBg={theme.colors.amberSoft}
-            title="🚛 START HERE"
-            subtitle="Master the fundamentals before moving on to the complete CDL inspection."
-          />
-          <View style={styles.list}>
-            {FREE_ENTRIES.map((entry) => (
-              <MenuCard key={entry.id} entry={entry} isPro={isPro} />
-            ))}
-          </View>
-          <View style={styles.freeBadgeRow}>
-            <View style={styles.freeBadge}>
-              <Text style={styles.freeBadgeText}>FREE LESSONS</Text>
-            </View>
-          </View>
+        {/* ── SECTION 1: FREE lessons ── */}
+        <View style={styles.startHeading} accessibilityRole="header">
+          <Text style={styles.sectionTitle}>Start Below</Text>
+          <ArrowDown color={theme.colors.amber} size={22} strokeWidth={2.6} />
+        </View>
+        <Text style={styles.sectionSubtitle}>
+          Master the fundamentals before moving on to the complete CDL
+          inspection.
+        </Text>
+        <View style={styles.grid}>
+          {FREE_ENTRIES.map((entry) => (
+            <MenuCard key={entry.id} entry={entry} isPro={isPro} />
+          ))}
         </View>
 
-        {/* ── Divider ── */}
-        <View style={styles.divider}>
-          <View style={styles.dividerLine} />
-          <View style={styles.dividerDot} />
-          <View style={styles.dividerLine} />
-        </View>
-
-        {/* ═══════════════════════════════════════════════════════════════════ */}
-        {/* ── SECTION 2: UNLOCK COACH WILLIAM PRO ── */}
-        {/* ═══════════════════════════════════════════════════════════════════ */}
+        {/* ── SECTION 2: PRO lessons ── */}
         <View style={styles.proSection}>
-          <SectionHeader
-            icon={Star}
-            iconColor={theme.colors.blue}
-            iconBg={theme.colors.blueSoft}
-            title="⭐ UNLOCK COACH WILLIAM PRO"
-            subtitle="Continue your CDL journey with the complete inspection training system."
-          />
-
-          {/* PRO Upgrade Card */}
           <Pressable
             onPress={() => router.push("/pro")}
-            style={({ pressed }) => [styles.proUpgradeCard, pressed && styles.cardPressed]}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.proUpgradeCard,
+              pressed && styles.cardPressed,
+            ]}
             testID="menu-pro"
           >
-            <View style={styles.proUpgradeIconWrap}>
-              <Sparkles
-                color={theme.colors.blue}
-                size={20}
-                strokeWidth={2.5}
-              />
-            </View>
+            <Sparkles color={theme.colors.blue} size={22} strokeWidth={2.4} />
             <View style={styles.proUpgradeTextWrap}>
               <Text style={styles.proUpgradeTitle}>
                 {isPro ? "Coach William PRO Active" : "Unlock Coach William PRO"}
@@ -381,25 +334,16 @@ export default function HomeScreen() {
                   : "One-time purchase · $9.99 · Own it forever"}
               </Text>
             </View>
-            {!isPro && (
-              <View style={styles.proPriceTag}>
-                <Text style={styles.proPriceText}>$9.99</Text>
-              </View>
-            )}
+            <ChevronRight color={theme.colors.blue} size={20} />
           </Pressable>
-
-          {/* PRO Lesson Cards */}
-          <View style={styles.list}>
+          <Text style={styles.sectionSubtitle}>
+            Continue your CDL journey with the complete inspection training
+            system.
+          </Text>
+          <View style={styles.grid}>
             {PRO_ENTRIES.map((entry) => (
               <MenuCard key={entry.id} entry={entry} isPro={isPro} />
             ))}
-          </View>
-
-          <View style={styles.proBadgeRow}>
-            <View style={styles.proBadge}>
-              <Lock color={theme.colors.blue} size={12} strokeWidth={2.5} />
-              <Text style={styles.proBadgeText}>PRO LESSONS</Text>
-            </View>
           </View>
         </View>
 
@@ -445,309 +389,209 @@ const styles = StyleSheet.create({
   // ── Welcome Banner ──
   welcomeBanner: {
     backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.lg,
-    padding: theme.spacing.xl,
-    borderWidth: 1.5,
+    borderRadius: theme.radius.md,
+    padding: 14,
+    borderWidth: 1,
     borderColor: theme.colors.amberDark,
-    marginBottom: theme.spacing.lg,
-    alignItems: "center",
-  },
-  welcomeIconRow: {
     marginBottom: theme.spacing.md,
+    gap: theme.spacing.sm,
+  },
+  welcomeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
   },
   welcomeIconWrap: {
-    width: 64,
-    height: 64,
+    width: 44,
+    height: 44,
     borderRadius: theme.radius.pill,
     backgroundColor: theme.colors.amberSoft,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderColor: theme.colors.amber,
+  },
+  welcomeTextWrap: {
+    flex: 1,
   },
   welcomeBannerTitle: {
     color: theme.colors.amber,
-    fontSize: 24,
-    fontWeight: "900",
-    textAlign: "center",
-    marginBottom: 10,
-    letterSpacing: -0.3,
+    fontSize: 18,
+    fontWeight: "800",
+    marginBottom: 2,
   },
   welcomeBannerSlogan: {
     color: theme.colors.text,
-    fontSize: 17,
-    fontWeight: "800",
-    textAlign: "center",
-    letterSpacing: 0.4,
-    marginBottom: 8,
+    fontSize: 13,
+    fontWeight: "700",
+    lineHeight: 18,
   },
   welcomeBannerSystem: {
     color: theme.colors.amber,
-    fontSize: 13,
-    fontWeight: "700",
-    textAlign: "center",
-    letterSpacing: 0.3,
-    marginBottom: theme.spacing.md,
+    fontSize: 12,
+    fontWeight: "600",
   },
   welcomeBeginBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 10,
+    gap: 8,
     backgroundColor: theme.colors.amber,
-    borderRadius: theme.radius.md,
-    paddingVertical: 15,
-    paddingHorizontal: 32,
-    width: "100%",
-    marginTop: theme.spacing.sm,
+    borderRadius: theme.radius.sm,
+    minHeight: 46,
   },
   welcomeBeginText: {
     color: theme.colors.background,
-    fontSize: 17,
-    fontWeight: "900",
+    fontSize: 16,
+    fontWeight: "800",
   },
 
   // ── Header ──
   header: {
-    marginBottom: theme.spacing.xl,
+    marginBottom: theme.spacing.md,
   },
   badge: {
     flexDirection: "row",
     alignItems: "center",
     alignSelf: "flex-start",
-    gap: 6,
+    gap: 5,
     backgroundColor: theme.colors.amberSoft,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
     borderRadius: theme.radius.pill,
-    marginBottom: theme.spacing.md,
+    marginBottom: 6,
   },
   badgeText: {
     color: theme.colors.amber,
     fontWeight: "800",
-    fontSize: 12,
-    letterSpacing: 1.5,
+    fontSize: 11,
+    letterSpacing: 1.2,
   },
   title: {
     color: theme.colors.text,
-    fontSize: 32,
+    fontSize: 24,
     fontWeight: "900",
-    letterSpacing: -0.5,
+    letterSpacing: -0.3,
   },
   subtitle: {
     color: theme.colors.textMuted,
-    fontSize: 16,
-    lineHeight: 23,
-    marginTop: 6,
+    fontSize: 14,
+    lineHeight: 20,
+    marginTop: 2,
   },
 
-  // ── Section Headers ──
-  sectionHeader: {
+  // ── Section headings ──
+  startHeading: {
     flexDirection: "row",
-    alignItems: "flex-start",
-    gap: theme.spacing.md,
-    marginBottom: theme.spacing.lg,
-  },
-  sectionIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: theme.radius.sm,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  sectionHeaderText: {
-    flex: 1,
-    paddingTop: 2,
+    gap: 8,
+    marginBottom: 4,
   },
   sectionTitle: {
     color: theme.colors.text,
     fontSize: 20,
-    fontWeight: "900",
-    letterSpacing: 0.2,
-    marginBottom: 4,
+    fontWeight: "800",
   },
   sectionSubtitle: {
     color: theme.colors.textMuted,
-    fontSize: 14,
-    fontWeight: "600",
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: "center",
+    marginBottom: 12,
   },
 
-  // ── FREE Section ──
-  freeSection: {
-    marginBottom: theme.spacing.sm,
-  },
-  freeBadgeRow: {
-    alignItems: "center",
-    marginTop: theme.spacing.md,
-  },
-  freeBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: theme.colors.greenSoft,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: theme.radius.pill,
-    borderWidth: 1,
-    borderColor: theme.colors.green,
-  },
-  freeBadgeText: {
-    color: theme.colors.green,
-    fontSize: 12,
-    fontWeight: "800",
-    letterSpacing: 1.2,
-  },
-
-  // ── Divider ──
-  divider: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginVertical: theme.spacing.xl,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: theme.colors.border,
-  },
-  dividerDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: theme.colors.amberDark,
-    marginHorizontal: 12,
-  },
-
-  // ── PRO Section ──
+  // ── PRO ──
   proSection: {
-    marginBottom: theme.spacing.lg,
+    marginTop: theme.spacing.lg,
   },
-  proBadgeRow: {
-    alignItems: "center",
-    marginTop: theme.spacing.md,
-  },
-  proBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: theme.colors.blueSoft,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: theme.radius.pill,
-    borderWidth: 1,
-    borderColor: theme.colors.blue,
-  },
-  proBadgeText: {
-    color: theme.colors.blue,
-    fontSize: 12,
-    fontWeight: "800",
-    letterSpacing: 1.2,
-  },
-
-  // ── PRO Upgrade Card ──
   proUpgradeCard: {
     flexDirection: "row",
     alignItems: "center",
+    gap: 12,
+    minHeight: 60,
     backgroundColor: theme.colors.blueSoft,
     borderRadius: theme.radius.md,
-    paddingVertical: 16,
-    paddingHorizontal: theme.spacing.md,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
     borderWidth: 1.5,
     borderColor: theme.colors.blue,
-    marginBottom: theme.spacing.md,
-    gap: theme.spacing.md,
-  },
-  proUpgradeIconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: theme.radius.sm,
-    backgroundColor: theme.colors.blue + "33",
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: theme.colors.blue,
+    marginBottom: 10,
   },
   proUpgradeTextWrap: {
     flex: 1,
   },
   proUpgradeTitle: {
     color: theme.colors.blue,
-    fontSize: 17,
-    fontWeight: "900",
-    letterSpacing: 0.2,
+    fontSize: 16,
+    fontWeight: "800",
   },
   proUpgradeSubtitle: {
     color: theme.colors.textMuted,
-    fontSize: 13,
-    fontWeight: "600",
-    marginTop: 3,
-  },
-  proPriceTag: {
-    backgroundColor: theme.colors.blue,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: theme.radius.pill,
-  },
-  proPriceText: {
-    color: theme.colors.white,
-    fontSize: 15,
-    fontWeight: "900",
+    fontSize: 12,
+    marginTop: 2,
   },
 
-  // ── Cards ──
-  list: {
-    gap: theme.spacing.sm,
-  },
-  card: {
+  // ── Lesson grid ──
+  grid: {
     flexDirection: "row",
-    alignItems: "center",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    rowGap: 10,
+  },
+  tile: {
+    width: "48.5%",
+    minHeight: 104,
     backgroundColor: theme.colors.surface,
     borderRadius: theme.radius.md,
-    paddingVertical: 18,
-    paddingHorizontal: theme.spacing.md,
+    padding: 12,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    gap: theme.spacing.md,
+    gap: 10,
+  },
+  tileLocked: {
+    borderColor: theme.colors.blue,
+  },
+  tileTop: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+  },
+  iconWrap: {
+    width: 38,
+    height: 38,
+    borderRadius: theme.radius.sm,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tag: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: theme.radius.pill,
+  },
+  tagFree: {
+    backgroundColor: theme.colors.greenSoft,
+  },
+  tagPro: {
+    backgroundColor: theme.colors.blueSoft,
+  },
+  tagText: {
+    fontSize: 11,
+    fontWeight: "800",
+    letterSpacing: 0.6,
+  },
+  tileTitle: {
+    color: theme.colors.text,
+    fontSize: 15,
+    lineHeight: 20,
+    fontWeight: "700",
   },
   cardPressed: {
     opacity: 0.7,
     transform: [{ scale: 0.985 }],
-  },
-  cardLocked: {
-    borderColor: theme.colors.blue,
-    borderWidth: 1.5,
-  },
-  lockBadge: {
-    width: 32,
-    height: 32,
-    borderRadius: theme.radius.sm,
-    backgroundColor: theme.colors.blueSoft,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: theme.colors.blue,
-  },
-  iconWrap: {
-    width: 58,
-    height: 58,
-    borderRadius: theme.radius.sm,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  cardText: {
-    flex: 1,
-  },
-  cardTitle: {
-    color: theme.colors.text,
-    fontSize: 18,
-    fontWeight: "800",
-  },
-  cardSubtitle: {
-    color: theme.colors.textMuted,
-    fontSize: 14,
-    marginTop: 4,
   },
 
   // ── About ──
