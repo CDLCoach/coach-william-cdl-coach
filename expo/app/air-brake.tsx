@@ -1,9 +1,12 @@
 import {
+  ArrowDown,
   ArrowLeft,
   ArrowRight,
   Award,
   BookOpen,
+  ChevronDown,
   ChevronLeft,
+  ChevronUp,
   ClipboardCheck,
   Coffee,
   Info,
@@ -98,42 +101,42 @@ const trainingModes: TrainingMode[] = [
   {
     id: "learn",
     title: "Learn the Test",
-    subtitle: "Study the four main sections with encouragement",
+    subtitle: "Study the four sections.",
     icon: BookOpen,
     accent: theme.colors.blue,
   },
   {
     id: "forward",
     title: "Forward Recall",
-    subtitle: "Practice saying the steps in order",
+    subtitle: "Practice in order.",
     icon: ArrowRight,
     accent: theme.colors.amber,
   },
   {
     id: "reverse",
     title: "Reverse Recall",
-    subtitle: "Practice saying the steps backward",
+    subtitle: "Practice backward.",
     icon: ArrowLeft,
     accent: theme.colors.amber,
   },
   {
     id: "random",
     title: "Random Recall",
-    subtitle: "Identify steps from random prompts",
+    subtitle: "Randomized prompts.",
     icon: Shuffle,
     accent: theme.colors.green,
   },
   {
     id: "pressure",
     title: "Pressure Recall",
-    subtitle: "Perform under exam pressure with a timer",
+    subtitle: "Timed practice.",
     icon: Timer,
     accent: theme.colors.red,
   },
   {
     id: "mock",
     title: "Mock Test",
-    subtitle: "Full simulated air brake check",
+    subtitle: "Full simulated test.",
     icon: ClipboardCheck,
     accent: theme.colors.blue,
   },
@@ -1604,6 +1607,7 @@ export default function AirBrakeCoachScreen() {
   const [mode, setMode] = useState<Mode>(initialMode);
   const [streakCount, setStreakCount] = useState(0);
   const [challengeUnlocked, setChallengeUnlocked] = useState(false);
+  const [methodExpanded, setMethodExpanded] = useState(false);
 
   // Pick the random menu messages once on mount so they don't re-randomize
   // on every render (e.g. when streak/challenge state changes).
@@ -1641,56 +1645,66 @@ export default function AirBrakeCoachScreen() {
         <ScrollView
           contentContainerStyle={[
             styles.scroll,
-            { paddingTop: insets.top + theme.spacing.md, paddingBottom: insets.bottom + 50 },
+            { paddingTop: theme.spacing.md, paddingBottom: insets.bottom + 50 },
           ]}
           showsVerticalScrollIndicator={false}
         >
-          <Text style={styles.screenTitle}>Air Brake Test Coach</Text>
-
+          <Text style={styles.screenTitle}>Air Brake Coach</Text>
           <Text style={styles.intro}>
-            Welcome to the Air Brake Test Coach. We are going to learn the test,
-            say it forward, say it backward, answer random questions, then build
-            speed. Accuracy comes first. Speed comes with practice.
+            Build accuracy, confidence and speed through recall.
           </Text>
 
-          {/* ── Kirkland Rapid Recall Method ── */}
+          {/* ── Kirkland Rapid Recall Method (collapsed by default) ── */}
           <View style={styles.methodCard}>
-            <Text style={styles.methodTitle}>
-              Kirkland Rapid Recall Method™
-            </Text>
-            <Text style={styles.methodBody}>
-              Knowing the information once isn't enough.
-            </Text>
-            <Text style={[styles.methodBody, { marginBottom: 10 }]}>
-              Professional CDL drivers must be able to recall important information quickly, accurately, and under pressure.
-            </Text>
-            <Text style={[styles.methodBody, { marginBottom: 6 }]}>
-              The Kirkland Rapid Recall Method™ strengthens memory through:
-            </Text>
-            <View style={styles.methodList}>
-              <Text style={styles.methodBullet}>
-                {"\u2022 Forward Recall"}
+            <Pressable
+              onPress={() => setMethodExpanded((open) => !open)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: methodExpanded }}
+              style={({ pressed }) => [
+                styles.methodHeader,
+                pressed && styles.cardPressed,
+              ]}
+              testID="method-toggle"
+            >
+              <Text style={styles.methodTitle}>
+                Kirkland Rapid Recall Method™
               </Text>
-              <Text style={styles.methodBullet}>
-                {"\u2022 Backward Recall"}
-              </Text>
-              <Text style={styles.methodBullet}>
-                {"\u2022 Random Recall"}
-              </Text>
-              <Text style={styles.methodBullet}>
-                {"\u2022 Pressure Recall"}
-              </Text>
-            </View>
-            <Text style={[styles.methodBody, { marginTop: 10 }]}>
-              Take your time, stay focused, and build confidence through repetition.
-            </Text>
-          </View>
-
-          {/* Trucker Wisdom */}
-          <View style={styles.wisdomCard}>
-            <Text style={styles.wisdomText}>
-              "{wisdom}"
-            </Text>
+              {methodExpanded ? (
+                <ChevronUp color={theme.colors.amber} size={20} strokeWidth={2.5} />
+              ) : (
+                <ChevronDown color={theme.colors.amber} size={20} strokeWidth={2.5} />
+              )}
+            </Pressable>
+            {methodExpanded && (
+              <View style={styles.methodContent}>
+                <Text style={styles.methodBody}>
+                  Knowing the information once isn't enough.
+                </Text>
+                <Text style={[styles.methodBody, { marginBottom: 10 }]}>
+                  Professional CDL drivers must be able to recall important information quickly, accurately, and under pressure.
+                </Text>
+                <Text style={[styles.methodBody, { marginBottom: 6 }]}>
+                  The Kirkland Rapid Recall Method™ strengthens memory through:
+                </Text>
+                <View style={styles.methodList}>
+                  <Text style={styles.methodBullet}>
+                    {"\u2022 Forward Recall"}
+                  </Text>
+                  <Text style={styles.methodBullet}>
+                    {"\u2022 Backward Recall"}
+                  </Text>
+                  <Text style={styles.methodBullet}>
+                    {"\u2022 Random Recall"}
+                  </Text>
+                  <Text style={styles.methodBullet}>
+                    {"\u2022 Pressure Recall"}
+                  </Text>
+                </View>
+                <Text style={[styles.methodBody, { marginTop: 10 }]}>
+                  Take your time, stay focused, and build confidence through repetition.
+                </Text>
+              </View>
+            )}
           </View>
 
           {/* Coach William's Challenge unlock */}
@@ -1717,36 +1731,45 @@ export default function AirBrakeCoachScreen() {
             </Pressable>
           )}
 
-          <Text style={styles.sectionLabel}>TRAINING MODES</Text>
+          <View style={styles.startHeading} accessibilityRole="header">
+            <Text style={styles.startText}>Start Below</Text>
+            <ArrowDown color={theme.colors.amber} size={22} strokeWidth={2.6} />
+          </View>
 
-          <View style={styles.trainingList}>
+          <View style={styles.trainingGrid}>
             {trainingModes.map((tm) => {
               const Icon = tm.icon;
               return (
                 <Pressable
                   key={tm.id}
                   onPress={() => goTo(tm.id as Mode)}
+                  accessibilityRole="button"
                   style={({ pressed }) => [
-                    styles.trainingCard,
+                    styles.trainingTile,
                     pressed && styles.cardPressed,
                   ]}
+                  testID={`mode-${tm.id}`}
                 >
                   <View
                     style={[
-                      styles.trainingIcon,
+                      styles.tileIcon,
                       { backgroundColor: tm.accent + "22" },
                     ]}
                   >
-                    <Icon color={tm.accent} size={30} strokeWidth={2.2} />
+                    <Icon color={tm.accent} size={22} strokeWidth={2.2} />
                   </View>
-                  <View style={styles.trainingText}>
-                    <Text style={styles.trainingTitle}>{tm.title}</Text>
-                    <Text style={styles.trainingSubtitle}>{tm.subtitle}</Text>
-                  </View>
-                  <ArrowRight color={theme.colors.textFaint} size={22} />
+                  <Text style={styles.tileTitle}>{tm.title}</Text>
+                  <Text style={styles.tileSubtitle}>{tm.subtitle}</Text>
                 </Pressable>
               );
             })}
+          </View>
+
+          {/* Trucker Wisdom */}
+          <View style={styles.wisdomCard}>
+            <Text style={styles.wisdomText}>
+              "{wisdom}"
+            </Text>
           </View>
 
           {/* Coffee Break */}
@@ -1813,9 +1836,8 @@ const styles = StyleSheet.create({
   // ── Menu ──
   screenTitle: {
     color: theme.colors.text,
-    fontSize: 30,
-    fontWeight: "900",
-    letterSpacing: -0.4,
+    fontSize: 20,
+    fontWeight: "800",
   },
   methodBadge: {
     alignSelf: "flex-start",
@@ -1835,18 +1857,26 @@ const styles = StyleSheet.create({
   methodCard: {
     backgroundColor: theme.colors.amberSoft,
     borderRadius: theme.radius.md,
-    padding: theme.spacing.md,
-    marginTop: theme.spacing.sm,
-    marginBottom: theme.spacing.lg,
+    paddingHorizontal: 14,
+    marginBottom: 14,
     borderWidth: 1,
     borderColor: theme.colors.amberDark,
   },
+  methodHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.sm,
+    minHeight: 50,
+    paddingVertical: 8,
+  },
+  methodContent: {
+    paddingBottom: 14,
+  },
   methodTitle: {
+    flex: 1,
     color: theme.colors.amber,
-    fontSize: 17,
-    fontWeight: "900",
-    letterSpacing: 0.3,
-    marginBottom: 10,
+    fontSize: 15,
+    fontWeight: "800",
   },
   methodBody: {
     color: theme.colors.amber,
@@ -1865,56 +1895,62 @@ const styles = StyleSheet.create({
   },
   intro: {
     color: theme.colors.textMuted,
-    fontSize: 16,
-    lineHeight: 24,
-    marginTop: theme.spacing.md,
-    marginBottom: theme.spacing.lg,
+    fontSize: 14,
+    lineHeight: 20,
+    marginTop: 4,
+    marginBottom: 12,
   },
-  sectionLabel: {
-    color: theme.colors.textFaint,
-    fontSize: 15,
-    fontWeight: "800",
-    letterSpacing: 1.4,
-    marginBottom: theme.spacing.sm,
-  },
-  trainingList: {
-    gap: theme.spacing.sm,
-  },
-  trainingCard: {
+  startHeading: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.md,
-    paddingVertical: 20,
-    paddingHorizontal: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    gap: theme.spacing.md,
-  },
-  cardPressed: {
-    opacity: 0.7,
-    transform: [{ scale: 0.985 }],
-  },
-  trainingIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: theme.radius.sm,
-    alignItems: "center",
     justifyContent: "center",
+    gap: 8,
+    marginBottom: 10,
   },
-  trainingText: {
-    flex: 1,
-  },
-  trainingTitle: {
+  startText: {
     color: theme.colors.text,
     fontSize: 20,
     fontWeight: "800",
   },
-  trainingSubtitle: {
-    color: theme.colors.textMuted,
+  trainingGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    rowGap: 10,
+    marginBottom: theme.spacing.md,
+  },
+  trainingTile: {
+    width: "48.5%",
+    minHeight: 114,
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    padding: 12,
+  },
+  tileIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: theme.radius.sm,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 8,
+  },
+  tileTitle: {
+    color: theme.colors.text,
     fontSize: 15,
-    marginTop: 3,
     lineHeight: 20,
+    fontWeight: "700",
+  },
+  tileSubtitle: {
+    color: theme.colors.textMuted,
+    fontSize: 12,
+    lineHeight: 17,
+    marginTop: 2,
+  },
+  cardPressed: {
+    opacity: 0.7,
+    transform: [{ scale: 0.985 }],
   },
 
   // ── Challenge unlock on menu ──
