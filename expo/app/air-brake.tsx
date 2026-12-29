@@ -741,6 +741,11 @@ function PressureRecallView({
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const timeLeftRef = useRef(PRESSURE_COUNTDOWN);
   const answeredRef = useRef(false);
+  // Guards against a duplicate tap on the advance/results button: each
+  // question may be advanced from exactly once, and the round may finish
+  // (and report its streak result) exactly once.
+  const advancedQRef = useRef(-1);
+  const finishedRef = useRef(false);
   // Pick random coach messages once so they don't re-randomize on every render
   // (e.g. when the timer ticks every second, when selecting answers).
   const tip = useMemo(() => randomTip(), []);
@@ -764,6 +769,9 @@ function PressureRecallView({
   }, []);
 
   const advanceQuestion = useCallback(() => {
+    // Ignore duplicate taps: one advance per question, one finish per round.
+    if (advancedQRef.current === currentQ || finishedRef.current) return;
+    advancedQRef.current = currentQ;
     clearTimer();
     answeredRef.current = false;
     if (currentQ < questions.length - 1) {
@@ -774,16 +782,13 @@ function PressureRecallView({
       setTimeLeft(PRESSURE_COUNTDOWN);
       timeLeftRef.current = PRESSURE_COUNTDOWN;
     } else {
-      const finalCorrect = score.correct + (selected >= 0 && options[selected] === question.stepTitle ? 1 : 0);
-      const finalIncorrect = score.incorrect + ((selected < 0 || options[selected] !== question.stepTitle) ? 1 : 0);
-      onStreakUpdate(finalCorrect === questions.length && finalIncorrect === 0);
-      setScore({
-        correct: finalCorrect,
-        incorrect: finalIncorrect,
-      });
+      // The final question was already counted exactly once when it was
+      // answered (select) or when time expired, so report the score as-is.
+      finishedRef.current = true;
+      onStreakUpdate(score.correct === questions.length && score.incorrect === 0);
       setFinished(true);
     }
-  }, [clearTimer, currentQ, questions.length, score.correct, score.incorrect, selected, options, question.stepTitle, onStreakUpdate]);
+  }, [clearTimer, currentQ, questions.length, score.correct, score.incorrect, onStreakUpdate]);
 
   // Start countdown when quiz starts
   useEffect(() => {
@@ -840,6 +845,8 @@ function PressureRecallView({
   const reset = useCallback(() => {
     clearTimer();
     answeredRef.current = false;
+    advancedQRef.current = -1;
+    finishedRef.current = false;
     setCurrentQ(0);
     setSelected(-1);
     setScore({ correct: 0, incorrect: 0 });
@@ -1996,6 +2003,8 @@ const styles = StyleSheet.create({
     gap: 4,
     marginBottom: theme.spacing.md,
     alignSelf: "flex-start",
+    paddingVertical: 10,
+    paddingRight: 16,
     ...Platform.select({ web: { cursor: "pointer" as const }, default: {} }),
   },
   backLabel: {
