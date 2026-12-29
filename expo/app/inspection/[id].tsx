@@ -22,6 +22,7 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -61,6 +62,7 @@ import { useRouter } from "expo-router";
 export default function InspectionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
+  const { width: windowWidth } = useWindowDimensions();
   const { isPro, loaded: proLoaded } = useProAccess();
   const section = useMemo(
     () => inspectionSections.find((s) => s.id === id),
@@ -91,6 +93,9 @@ export default function InspectionScreen() {
   const [coffeeBreakMsg] = useState(() => randomCoffeeBreak());
   const [phraseIndex, setPhraseIndex] = useState(0);
   const [showFinalCelebration, setShowFinalCelebration] = useState(false);
+
+  // Brake lessons: memory tool open/closed per tab (Remember opens by default).
+  const [memoryOpen, setMemoryOpen] = useState<Partial<Record<Tab, boolean>>>({});
 
   const router = useRouter();
 
@@ -136,6 +141,7 @@ export default function InspectionScreen() {
     setShownSectionCompletions(new Set());
     setShowFinalCelebration(false);
     setCoffeeBreakVisible(false);
+    setMemoryOpen({});
     setActiveTab("learn");
   }, [id]);
 
@@ -202,6 +208,12 @@ export default function InspectionScreen() {
   const Icon = section.icon;
   // The In-Cab lesson uses self-contained cards; other sections are unchanged.
   const isInCab = section.id === "in-cab";
+  // Brake lessons share the In-Cab tabs and self-contained cards.
+  const isBrakeLesson =
+    section.id === "service-brake" || section.id === "parking-brake-tug";
+  const isRedesigned = isInCab || isBrakeLesson;
+  const isMemoryOpen = memoryOpen[activeTab] ?? activeTab === "remember";
+  const MemoryChevron = isMemoryOpen ? ChevronUp : ChevronDown;
 
   // Section-completion helper: returns index of a just-completed subsection, or -1.
   // (Early-return guard already ensures section/subs are defined here.)
@@ -246,18 +258,25 @@ export default function InspectionScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.hero}>
-          <View style={styles.heroIcon}>
-            <Icon color={theme.colors.amber} size={26} strokeWidth={2.2} />
+        {isBrakeLesson ? (
+          <View style={styles.compactHero}>
+            <Icon color={theme.colors.amber} size={18} strokeWidth={2.2} />
+            <Text style={styles.compactHeroText}>{section.subtitle}</Text>
           </View>
-          <View style={styles.heroText}>
-            <Text style={styles.heroTitle}>{section.title}</Text>
-            <Text style={styles.heroSubtitle}>{section.subtitle}</Text>
+        ) : (
+          <View style={styles.hero}>
+            <View style={styles.heroIcon}>
+              <Icon color={theme.colors.amber} size={26} strokeWidth={2.2} />
+            </View>
+            <View style={styles.heroText}>
+              <Text style={styles.heroTitle}>{section.title}</Text>
+              <Text style={styles.heroSubtitle}>{section.subtitle}</Text>
+            </View>
           </View>
-        </View>
+        )}
 
         {/* ── Interactive Learn → Remember → Perform tabs ── */}
-        {isInCab ? (
+        {isRedesigned ? (
           <View style={styles.segmentRow} accessibilityRole="tablist">
             {([
               { key: "learn", label: "Learn", TabIcon: BookOpen },
@@ -281,7 +300,10 @@ export default function InspectionScreen() {
                   ]}
                   testID={`tab-${key}`}
                 >
-                  <TabIcon color={color} size={16} strokeWidth={2.4} />
+                  {/* Narrow phones: drop brake-lesson tab icons so labels fit. */}
+                  {!(isBrakeLesson && windowWidth < 360) && (
+                    <TabIcon color={color} size={16} strokeWidth={2.4} />
+                  )}
                   <Text
                     style={[styles.segmentLabel, { color }]}
                     numberOfLines={1}
@@ -381,7 +403,7 @@ export default function InspectionScreen() {
 
         {/* ── Learn tab banner ── */}
         {activeTab === "learn" && (
-          <View style={styles.tabBanner}>
+          <View style={[styles.tabBanner, isBrakeLesson && styles.tabHint]}>
             <Brain color={theme.colors.blue} size={16} strokeWidth={2.2} />
             <Text style={styles.tabBannerText}>
               Study the inspection items. When you're ready, move to Remember then Perform.
@@ -391,7 +413,7 @@ export default function InspectionScreen() {
 
         {/* ── Remember tab banner ── */}
         {activeTab === "remember" && (
-          <View style={styles.tabBanner}>
+          <View style={[styles.tabBanner, isBrakeLesson && styles.tabHint]}>
             <Lightbulb color={theme.colors.amber} size={16} strokeWidth={2.2} />
             <Text style={[styles.tabBannerText, { color: theme.colors.amber }]}>
               Recall the memory tools and acronyms. Tap the phrase card to rotate.
@@ -401,7 +423,7 @@ export default function InspectionScreen() {
 
         {/* ── Perform tab banner ── */}
         {isPerform && (
-          <View style={styles.tabBanner}>
+          <View style={[styles.tabBanner, isBrakeLesson && styles.tabHint]}>
             <Check color={theme.colors.green} size={16} strokeWidth={2.2} />
             <Text style={[styles.tabBannerText, { color: theme.colors.green }]}>
               Check off each item as you complete the inspection. Say it out loud.
@@ -426,7 +448,7 @@ export default function InspectionScreen() {
         )}
 
         {/* ── Memory Tool Quick Reference (Learn & Remember only) ── */}
-        {!isPerform && !isInCab && (
+        {!isPerform && !isRedesigned && (
           <Pressable
             onPress={rotatePhrase}
             style={({ pressed }) => [
@@ -458,8 +480,49 @@ export default function InspectionScreen() {
           </Pressable>
         )}
 
-        {/* ── Trucker Wisdom (below the lesson on In-Cab) ── */}
-        {!isInCab && (
+        {/* ── Brake lessons: compact, expandable memory tool ── */}
+        {!isPerform && isBrakeLesson && (
+          <View style={styles.compactMemory}>
+            <Pressable
+              onPress={() =>
+                setMemoryOpen((prev) => ({ ...prev, [activeTab]: !isMemoryOpen }))
+              }
+              accessibilityRole="button"
+              accessibilityState={{ expanded: isMemoryOpen }}
+              style={({ pressed }) => [
+                styles.compactMemoryHeader,
+                pressed && styles.itemPressed,
+              ]}
+              testID="toggle-memory"
+            >
+              <Lightbulb color={theme.colors.blue} size={16} strokeWidth={2.2} />
+              <Text style={styles.memoryToolQuickRefLabel}>Memory Tool</Text>
+              <Text style={styles.compactMemoryAcronyms}>
+                PMS · BCD · CCF
+              </Text>
+              <MemoryChevron color={theme.colors.blue} size={18} strokeWidth={2.5} />
+            </Pressable>
+            {isMemoryOpen && (
+              <Pressable
+                onPress={rotatePhrase}
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  styles.compactMemoryBody,
+                  pressed && styles.itemPressed,
+                ]}
+                testID="rotate-phrase"
+              >
+                <Text style={styles.phraseText}>
+                  "{standardPhrases[phraseIndex]}"
+                </Text>
+                <Text style={styles.phraseHint}>Tap to rotate phrase</Text>
+              </Pressable>
+            )}
+          </View>
+        )}
+
+        {/* ── Trucker Wisdom (below the lesson on redesigned screens) ── */}
+        {!isRedesigned && (
           <View style={styles.wisdomCard}>
             <Info color={theme.colors.amber} size={14} strokeWidth={2.2} />
             <Text style={styles.wisdomText}>"{truckerWisdom}"</Text>
@@ -483,11 +546,15 @@ export default function InspectionScreen() {
               // In-Cab skips the duplicate acronym list and keeps the coach tip.
               const isCoreLanguage =
                 isInCab && sub.id === "core_inspection_language";
+              // A one-procedure brake section becomes a single card.
+              const isSingleCard = isBrakeLesson && sub.items.length === 1;
 
               return (
                 <View key={sub.id} style={styles.subSectionWrapper}>
-                  <View style={isInCab ? styles.lessonCard : undefined}>
-                  {/* ── Section header ── */}
+                  {!isSingleCard && (
+                  <View style={isRedesigned ? styles.lessonCard : undefined}>
+                  {/* ── Section header (title is in the nav bar on brake lessons) ── */}
+                  {!isBrakeLesson && (
                   <View
                     style={[
                       styles.subSectionHeader,
@@ -515,13 +582,14 @@ export default function InspectionScreen() {
                       </Text>
                     )}
                   </View>
+                  )}
 
                   {/* ── Section Coach Intro ── */}
                   {sub.sectionCoachIntro && (
                     <View
                       style={[
                         styles.sectionCoachIntroCard,
-                        isInCab && styles.lessonBlock,
+                        isRedesigned && styles.lessonBlock,
                       ]}
                     >
                       <Text style={styles.sectionCoachIntroLabel}>
@@ -639,7 +707,7 @@ export default function InspectionScreen() {
                     accessibilityState={{ expanded: isSectionWhyExpanded }}
                     style={({ pressed }) => [
                       styles.whyButton,
-                      isInCab && styles.lessonWhyButton,
+                      isRedesigned && styles.lessonWhyButton,
                       pressed && styles.whyButtonPressed,
                     ]}
                   >
@@ -661,7 +729,7 @@ export default function InspectionScreen() {
 
                   {isSectionWhyExpanded && (
                     <View
-                      style={[styles.whyCard, isInCab && styles.lessonWhyBody]}
+                      style={[styles.whyCard, isRedesigned && styles.lessonWhyBody]}
                     >
                       <View style={styles.whyCardDot} />
                       <Text style={styles.whyCardText}>
@@ -670,6 +738,7 @@ export default function InspectionScreen() {
                     </View>
                   )}
                   </View>
+                  )}
 
                   {/* ── Section items ── */}
                   {sub.items.map((item, li) => {
@@ -686,7 +755,9 @@ export default function InspectionScreen() {
                         isPerform={isPerform}
                         onToggle={toggle}
                         onToggleWhy={toggleWhy}
-                        inCard={isInCab}
+                        inCard={isRedesigned}
+                        coachNote={isSingleCard ? sub.sectionCoachIntro : undefined}
+                        sectionWhy={isSingleCard ? sub.whyItMatters : undefined}
                       />
                     );
                   })}
@@ -756,7 +827,7 @@ export default function InspectionScreen() {
           </View>
         )}
 
-        {isInCab && (
+        {isRedesigned && (
           <View style={styles.wisdomCard}>
             <Info color={theme.colors.amber} size={14} strokeWidth={2.2} />
             <Text style={styles.wisdomText}>"{truckerWisdom}"</Text>
@@ -984,6 +1055,9 @@ type InspectionItemRowProps = {
   /** Optional group header label to render above this row (flat lists). */
   groupHeader?: string;
   inCard?: boolean;
+  /** Section coach explanation and Why It Matters, merged into this card. */
+  coachNote?: string;
+  sectionWhy?: string;
 };
 
 const InspectionItemRow = React.memo(function InspectionItemRow({
@@ -996,6 +1070,8 @@ const InspectionItemRow = React.memo(function InspectionItemRow({
   onToggleWhy,
   groupHeader,
   inCard,
+  coachNote,
+  sectionWhy,
 }: InspectionItemRowProps) {
   return (
     <View
@@ -1008,6 +1084,12 @@ const InspectionItemRow = React.memo(function InspectionItemRow({
       {groupHeader ? (
         <View style={styles.flatListGroupHeader}>
           <Text style={styles.flatListGroupTitle}>{groupHeader}</Text>
+        </View>
+      ) : null}
+      {coachNote ? (
+        <View style={[styles.sectionCoachIntroCard, styles.cardCoachNote]}>
+          <Text style={styles.sectionCoachIntroLabel}>Coach William Says:</Text>
+          <Text style={styles.sectionCoachIntroText}>"{coachNote}"</Text>
         </View>
       ) : null}
       {isPerform ? (
@@ -1080,7 +1162,10 @@ const InspectionItemRow = React.memo(function InspectionItemRow({
       {isWhyExpanded && (
         <View style={[styles.whyCard, inCard && styles.lessonWhyBody]}>
           <View style={styles.whyCardDot} />
-          <Text style={styles.whyCardText}>{item.whyItMatters}</Text>
+          <Text style={styles.whyCardText}>
+            {sectionWhy ? `${sectionWhy}\n\n` : ""}
+            {item.whyItMatters}
+          </Text>
         </View>
       )}
     </View>
@@ -1460,6 +1545,57 @@ const styles = StyleSheet.create({
   },
 
   // ── Tab banner ──
+  compactHero: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.sm,
+    marginBottom: theme.spacing.sm,
+  },
+  compactHeroText: {
+    flex: 1,
+    color: theme.colors.textMuted,
+    fontSize: 14,
+    lineHeight: 19,
+  },
+  tabHint: {
+    backgroundColor: "transparent",
+    borderWidth: 0,
+    paddingVertical: 0,
+    paddingHorizontal: 0,
+    marginBottom: theme.spacing.sm,
+  },
+  compactMemory: {
+    borderWidth: 1,
+    borderColor: theme.colors.blue,
+    borderRadius: 12,
+    backgroundColor: theme.colors.surface,
+    marginBottom: theme.spacing.sm,
+    overflow: "hidden",
+  },
+  compactMemoryHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.sm,
+    minHeight: 48,
+    paddingHorizontal: theme.spacing.md,
+  },
+  compactMemoryAcronyms: {
+    flex: 1,
+    textAlign: "right",
+    color: theme.colors.text,
+    fontSize: 14,
+    fontWeight: "900",
+    letterSpacing: 0.5,
+  },
+  compactMemoryBody: {
+    minHeight: 48,
+    paddingHorizontal: theme.spacing.md,
+    paddingBottom: theme.spacing.sm,
+  },
+  cardCoachNote: {
+    borderRadius: theme.radius.sm,
+    padding: 12,
+  },
   tabBanner: {
     flexDirection: "row",
     alignItems: "center",
